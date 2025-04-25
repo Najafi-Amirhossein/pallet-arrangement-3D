@@ -1,13 +1,39 @@
-# 3D Bin Packing Solution with Plotting
+# Pallet Arrangement 3D
 
-This project solves a 3D bin packing problem using Python. The solution involves packing a set of boxes into multiple bins of different sizes. The solution includes the option to visualize the packing results both in a 3D plot using Matplotlib and a more interactive 3D plot using Plotly.
+This repository contains a Python implementation for solving the 3D pallet arrangement and bin packing problem using constraint programming. The solution leverages the OR-Tools library to optimize the placement of boxes (pallets) into bins (vehicles) while considering constraints such as weight limits, stacking rules, and travel costs.
+
+---
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Features](#features)
+3. [Requirements](#requirements)
+4. [Input Files](#input-files)
+5. [Code Structure](#code-structure)
+6. [Usage](#usage)
+7. [Output](#output)
+8. [Visualization](#visualization)
+9. [Performance](#performance)
+10. [License](#license)
+
+---
+
+## Overview
+
+The goal of this project is to optimize the arrangement of pallets in 3D space within bins (vehicles) while minimizing travel costs and ensuring constraints such as weight limits, stacking rules, and spatial constraints are met. The solution also calculates the optimal travel route for the bins based on source and destination locations.
+
+---
 
 ## Features
 
-- 3D bin packing solution using custom optimization techniques.
-- Two types of visualizations: a static 3D plot (Matplotlib) and an interactive 3D plot (Plotly).
-- Detailed box information on hover in the interactive Plotly visualization, including box dimensions, weight, and source/destination.
-- Ability to save the resulting packing solution to a JSON file.
+- **3D Bin Packing**: Optimizes the placement of pallets in bins considering dimensions, weight, and stacking constraints.
+- **Travel Cost Optimization**: Calculates the optimal travel route for bins using OSRM (Open Source Routing Machine).
+- **Visualization**: Provides 3D visualizations of the bin packing solution using Matplotlib and Plotly.
+- **Constraint Programming**: Uses OR-Tools to enforce constraints such as no-overlap, weight limits, and stacking rules.
+- **Dynamic Input Handling**: Reads input data from CSV files for boxes, bins, and locations.
+
+---
 
 ## Requirements
 
@@ -25,4 +51,4 @@ To run this project, you'll need to install the following dependencies:
 You can install the necessary dependencies using pip:
 
 ```bash
-pip install matplotlib plotly numpy
+pip install matplotlib ortools numpy plotly pandas requests

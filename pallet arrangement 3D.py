@@ -52,7 +52,7 @@ def get_cost(points, All_sources, All_destinations):
     for perm_sources in itertools.permutations(sources):
         for perm_destinations in itertools.permutations(destinations):
             ordered_trip = list(perm_sources) + list(perm_destinations)
-
+        
             # ساخت URL برای OSRM Table
             base_url = "http://2.144.233.208/osrm/table/v1/driving/"
             coords = "".join(f"{location[p][1]},{location[p][0]};" for p in ordered_trip).strip(";")
@@ -706,7 +706,7 @@ def plot_solution_3d_plotly(bins, solution):
         )
 
         fig.show()
-
+        fig.write_html("plotly_figure.html")
 
 if __name__ == "__main__":
     startTotal = datetime.now()

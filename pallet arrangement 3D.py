@@ -15,9 +15,16 @@ from datetime import datetime
 import json
 import sys
 import requests
+import os
+import glob
 print("The code has started ...")
+
+# import logging
+# logging.basicConfig(level=logging.WARNING)
+
+
 def read_deta():
-    df_main = pd.read_csv("Pallet.csv")
+    df_main = pd.read_csv("Data/Pallet.csv")
     # df_main.set_index("uuid" , inplace= True)
     df = df_main.copy()
     df["N"] = 1
@@ -29,12 +36,12 @@ def read_deta():
                       "weight": int(row["weight"]), "number": int(row["N"]), 
                       "destination": row["destination"]})
     
-    vehicle = pd.read_csv("Vehicle.csv")
+    vehicle = pd.read_csv("Data/Vehicle.csv")
     bins = []
     for _ , row in vehicle.iterrows():
         bins.append({"uuid": row["uuid"],"length": int(row["X"]),"width": int(row["Y"]), "height": int(row["Z"]), "weight_limit": int(row["weight_limit"]), "cost": int(row["cost"])})
     
-    location_df = pd.read_csv("location.csv")
+    location_df = pd.read_csv("Data/location.csv")
     location = {}
     for _ , row in location_df.iterrows():
         location.update({row["uuid"]: (row["lat"], row["lon"])})
@@ -44,6 +51,12 @@ def get_cost(points, All_sources, All_destinations):
     # جداسازی مبداها و مقصدها
     sources = [p for p in points if p in All_sources]
     destinations = [p for p in points if p in All_destinations]
+
+    return {
+        "Trip": sources + destinations,
+        "duration": 10,
+        "cost": len(points)
+    }
 
     best_trip = None
     best_duration = float("inf")
@@ -141,21 +154,41 @@ def bin_packing_3D(boxes, bins, location):
                 rot[i, j, l] = model.NewBoolVar(f"rot_{i}_{j}_{l}")
                 
                 # Enforce rotation only if selected
-                model.Add(no_rot[i, j, l] + rot[i, j, l] == selected_bin[i, j, l])
+                # model.Add(no_rot[i, j, l] + rot[i, j, l] == selected_bin[i, j, l])
+                model.Add(no_rot[i, j, l] + rot[i, j, l] == 1).OnlyEnforceIf(selected_bin[i, j, l])
+                # Enforce x and y to take values only if the bin is selected
+                # model.Add(x[i, j, l] > 0).OnlyEnforceIf(selected_bin[i, j, l])
+                # model.Add(y[i, j, l] > 0).OnlyEnforceIf(selected_bin[i, j, l])
+                model.Add(x[i, j, l] == 0).OnlyEnforceIf(selected_bin[i, j, l].Not())
+                model.Add(y[i, j, l] == 0).OnlyEnforceIf(selected_bin[i, j, l].Not())
     # Bin used flag
     for j, bin_a in enumerate(bins):
+        # collect the literals in one list
+        lit_list = [
+            selected_bin[i, j, l]
+            for i in range(len(rectangles))
+            for l in range(1, max_levels + 1)
+        ]
         bin_used[j] = model.NewBoolVar(f"bin_used_{j}")
-        model.Add(sum(selected_bin[i, j, l] for i in range(len(rectangles)) for l in range(1, max_levels + 1)) > 0).OnlyEnforceIf(bin_used[j])
-        model.Add(sum(selected_bin[i, j, l] for i in range(len(rectangles)) for l in range(1, max_levels + 1)) == 0).OnlyEnforceIf(bin_used[j].Not())
-    
+        model.Add(cp_model.LinearExpr.sum(lit_list) > 0).OnlyEnforceIf(bin_used[j])
+        model.Add(cp_model.LinearExpr.sum(lit_list) == 0).OnlyEnforceIf(bin_used[j].Not())
+        
     # Each rectangle to exactly one bin
     for i, rec in enumerate(rectangles):
         model.AddExactlyOne(selected_bin[i, j, l] for j in range(len(bins)) for l in range(1, max_levels + 1))
     
-    # Weight constraints
     for j, bin_a in enumerate(bins):
-        model.Add(sum(rec["weight"] * selected_bin[i, j, l] for i, rec in enumerate(rectangles) for l in range(1, max_levels + 1)) <= bin_a["weight_limit"])
-    
+        var_list, wt_list = [], []
+        for i, rec in enumerate(rectangles):
+            for l in range(1, max_levels + 1):
+                var_list.append(selected_bin[i, j, l])
+                wt_list.append(rec["weight"])
+        model.Add(
+            cp_model.LinearExpr.weighted_sum(var_list, wt_list)
+            <= bin_a["weight_limit"]
+        )
+
+
     # No-overlap with rotation
     for j, bin_a in enumerate(bins):
         for l in range(1, max_levels + 1):  # max_levels
@@ -248,7 +281,7 @@ def bin_packing_3D(boxes, bins, location):
     pallet_heights = {rec["type"]: rec["height"] for rec in rectangles}
 
     # --- ۱. محاسبهٔ حداکثر تعداد لایه مجاز برای هر bin و هر pallet type ---
-    blocked_types = ["FP5"]
+    blocked_types = [rec["type"] for rec in rectangles if "FP" in rec["type"]]
 
     max_stack = {}
     for j, bin_a in enumerate(bins):
@@ -269,11 +302,6 @@ def bin_packing_3D(boxes, bins, location):
                     # اگر لایه بزرگ‌تر از مجاز باشد: پالت k در این لایه نباید قرار بگیرد
                     model.Add(selected_bin[k, j, l] == 0)
                 else:
-                    # برای لایه‌های مجاز: 
-                    # (می‌توانید اینجا قیود قبلی‌تان برای
-                    #  same-type only 
-                    #  و support_literals 
-                    # را نگه دارید)
                     pass
     
     # --- ۱. تعریف متغیرهای کمکی برای هر bin ---
@@ -290,41 +318,54 @@ def bin_packing_3D(boxes, bins, location):
     max_y2 = max(bin_a["width"] for bin_a in bins)  * max_total_weight
 
     for j, bin_a in enumerate(bins):
-        # ۱. مجموع وزن
-        total_weight[j] = model.NewIntVar( 0, max_total_weight, f"total_weight_{j}")
+        var_list, wt_list = [], []
+        for i, rec in enumerate(rectangles):
+            for l in range(1, max_levels + 1):
+                var_list.append(selected_bin[i, j, l])
+                wt_list.append(rec["weight"])
+        total_weight[j] = model.NewIntVar(0, max_total_weight, f"total_weight_{j}")
         model.Add(
-            total_weight[j] == sum( rec["weight"] * selected_bin[i, j, l]
-                                    for i, rec in enumerate(rectangles)
-                                    for l in range(1, max_levels+1)
-                                )
-                )
+            total_weight[j] == cp_model.LinearExpr.weighted_sum(var_list, wt_list)
+        )
+
 
         # ۲. مجموع وزن ضربدر مختصات دو برابر
         #    (2*x + effective_length) و (2*y + effective_width)
         weighted_sum_x[j] = model.NewIntVar( 0, 2 * bin_a["length"] * max_total_weight, f"weighted_sum_x_{j}")
         weighted_sum_y[j] = model.NewIntVar( 0, 2 * bin_a["width"]  * max_total_weight, f"weighted_sum_y_{j}")
         
-        model.Add(
-            weighted_sum_x[j] == sum( rec["weight"] * (
-                            2 * x[i, j, l]
-                            + rec["length"] * no_rot[i, j, l]
-                            + rec["width"]  * rot[i, j, l]
-                        )
-                        for i, rec in enumerate(rectangles)
-                        for l in range(1, max_levels+1)
-                    )
+        var_list_x, wt_list_x = [], []
+        for i, rec in enumerate(rectangles):
+            for l in range(1, max_levels + 1):
+                expr_x = (
+                    2 * x[i, j, l]
+                    + rec["length"] * no_rot[i, j, l]
+                    + rec["width"]  * rot[i, j, l]
                 )
-        
+                var_list_x.append(expr_x)
+                wt_list_x.append(rec["weight"])
+
         model.Add(
-            weighted_sum_y[j] == sum( rec["weight"] * (
-                            2 * y[i, j, l]
-                            + rec["width"]  * no_rot[i, j, l]
-                            + rec["length"] * rot[i, j, l]
-                        )
-                        for i, rec in enumerate(rectangles)
-                        for l in range(1, max_levels+1)
-                    )
+            weighted_sum_x[j] == cp_model.LinearExpr.weighted_sum(var_list_x, wt_list_x)
+        )
+
+        #TODO     
+        var_list_y = []; wt_list_y  = []
+        for i, rec in enumerate(rectangles):
+            for l in range(1, max_levels + 1):
+                # expression for this rectangle@level on the Y-axis
+                expr_y = (
+                    2 * y[i, j, l]
+                    + rec["width"]  * no_rot[i, j, l]
+                    + rec["length"] * rot[i, j, l]
                 )
+                var_list_y.append(expr_y)
+                wt_list_y.append(rec["weight"])
+
+        # Constrain it via the optimized weighted_sum builder
+        model.Add(
+            weighted_sum_y[j] == cp_model.LinearExpr.weighted_sum(var_list_y, wt_list_y)
+        )
 
         # ۳. تفاوت مرکز ثقل با مرکز هندسی bin (ضربدر 2)
         #    مرکز هندسی ضربدر 2: bin_a["length"] یا bin_a["width"]
@@ -358,18 +399,17 @@ def bin_packing_3D(boxes, bins, location):
     total_cost = model.NewIntVar(0, 1000000, "total_cost")
 
     total_selected = {}
-    for j, bin_a in enumerate(bins):
-        total_selected[j] = model.NewIntVar(
-            0,
-            len(rectangles) * max_levels,
-            f"total_selected_{j}"
-        )
+    for j in range(len(bins)):
+        lit_list = [
+            selected_bin[i, j, l]
+            for i in range(len(rectangles))
+            for l in range(1, max_levels + 1)
+        ]
+        total_selected[j] = model.NewIntVar(0, len(rectangles)*max_levels, f"total_selected_{j}")
         model.Add(
-            total_selected[j]
-            == sum(selected_bin[i, j, l]
-                for i in range(len(rectangles))
-                for l in range(1, max_levels + 1))
+            total_selected[j] == cp_model.LinearExpr.sum(lit_list)
         )
+
 
     # ۲. تعریف متغیرهای کانالینگ برای هر ترکیب مبدا/مقصد
     location_combination_in_bin = {}
@@ -379,16 +419,16 @@ def bin_packing_3D(boxes, bins, location):
             location_combination_in_bin[(combo, j)] = var
 
             # a) مجموع پالت‌های مطابق با combo
-            good_selected = sum(
+            good_vars = [
                 selected_bin[i, j, l]
                 for i, rec in enumerate(rectangles)
                 for l in range(1, max_levels + 1)
                 if rec["source"] in combo and rec["destination"] in combo
-            )  # conditional sum در CP-SAT :contentReference[oaicite:1]{index=1}
-
-            # قید ۱: اگر var فعال است، total_selected > 0 و good_selected == total_selected
+            ]
+            model.Add(
+                cp_model.LinearExpr.sum(good_vars) == total_selected[j]
+            ).OnlyEnforceIf(var)
             model.Add(total_selected[j] > 0).OnlyEnforceIf(var)                      # لازم است bin خالی نباشد :contentReference[oaicite:2]{index=2}
-            model.Add(good_selected == total_selected[j]).OnlyEnforceIf(var)       # کانالینگ شرط برابری :contentReference[oaicite:3]{index=3}
 
     # ۳. الزام به انتخاب دقیقاً یک combo برای هر binِ استفاده‌شده
     for j in range(len(bins)):
@@ -399,22 +439,53 @@ def bin_packing_3D(boxes, bins, location):
         )  # استفاده از XOr-like sum == 1 برای کانالینگ :contentReference[oaicite:4]{index=4}
                 
     # Calculate the total travel cost based on location combinations
-    total_cost_expr = []
+    obj_vars, obj_wts = [], []
     for j in range(len(bins)):
-        for combo, cost in location_combinations.items():
-            total_cost_expr.append(cost["cost"] * location_combination_in_bin[(combo, j)] + imbalance[j])
+        for combo, combo_cost in location_combinations.items():
+            obj_vars.append(location_combination_in_bin[(combo, j)])
+            obj_wts.append(combo_cost["cost"])
+        obj_vars.append(imbalance[j])
+        obj_wts.append(100)
 
-    model.Add(total_cost == sum(total_cost_expr))
+    model.Add(total_cost == cp_model.LinearExpr.weighted_sum(obj_vars, obj_wts))
     model.Minimize(total_cost)
-    
-    # Solve
+
+    terminate = False
+
+    class ObjectiveValueCallback(cp_model.CpSolverSolutionCallback):
+        def __init__(self, target_value):
+            cp_model.CpSolverSolutionCallback.__init__(self)
+            nonlocal terminate
+            self._target_value = target_value
+            self._stop = False
+
+        def on_solution_callback(self):
+            current_obj = self.ObjectiveValue()
+            print(f"New solution found with objective value: {current_obj}")
+            if current_obj <= self._target_value:
+                print(f"Objective value {current_obj} reached the target of {self._target_value}. Stopping solver.")
+                terminate = True
+                self.StopSearch()
+                self._stop = True
+                
     print("Start solving model ...")
     solver = cp_model.CpSolver()
+    # solver.parameters.log_search_progress = True
+    solver.parameters.fill_tightened_domains_in_response = True
+    # solver.parameters.presolve_probing_deterministic_time_limit = 10
     solver.parameters.use_energetic_reasoning_in_no_overlap_2d = True
     solver.parameters.use_timetabling_in_no_overlap_2d = True
-    status = solver.Solve(model)
+    solver.parameters.use_timetabling_in_no_overlap_2d = True
+    # solver.parameters.num_workers = 4 # use 8 cores
+    solver.parameters.max_time_in_seconds = 180 # 60s time limit
+    target_objective_value = 2
+    callback = ObjectiveValueCallback(target_objective_value)
 
-    if status == cp_model.OPTIMAL or status == cp_model.FEASIBLE:
+    # Solve the model with the callback
+    status = solver.SolveWithSolutionCallback(model, callback)
+    # status = solver.Solve(model)
+
+    if status == cp_model.OPTIMAL or status == cp_model.FEASIBLE or terminate == True:
         print("Solution found.")
         solution = {j["uuid"]: {l: [] for l in range(1, max_levels + 1)} for j in bins}  # ساختار مشابه مثال‌های OR-Tools&#8203;:contentReference[oaicite:1]{index=1}
 
@@ -470,73 +541,16 @@ def bin_packing_3D(boxes, bins, location):
 
         print("Total Cost:", solver.Value(total_cost))
 
-        # plot_solution_3d_plotly(bins, solution)
-        # # ۲) هِوریستیک پس‌پردازش: بازآرایی ستون‌های پالت
-        # for bin_uuid, data in solution.items():
-        #     if "trip_info" not in data:
-        #         continue  # اگر اطلاعات مسیر وجود ندارد، رد شود
-
-        #     trip_order = data["trip_info"]  # ترتیب مبداها در مسیر ماشین
-
-        #     # ساخت دیکشنری ستون‌ها: کلید = (x,y)، مقدار = لیست پالت‌ها در تمام لایه‌ها
-        #     stacks = {}
-        #     for lvl in data:
-        #         if isinstance(lvl, int):  # فقط لایه‌های عددی
-        #             for pallet in data[lvl]:
-        #                 coord = (pallet["x_val"], pallet["y_val"])
-        #                 stacks.setdefault(coord, []).append(pallet)  # گروه‌بندی بر اساس مختصات&#8203;:contentReference[oaicite:3]{index=3}
-
-        #     # الف) ادغام پالت‌های همروند (هم مبدا، هم مقصد، هم نوع)
-        #     for (c1, p1), (c2, p2) in combinations(stacks.items(), 2):  # پیمایش تمام جفت‌ها&#8203;:contentReference[oaicite:4]{index=4}
-        #         if len(p1) == 2 and len(p2) == 2:
-        #             srcs1 = {p["source"] for p in p1}
-        #             srcs2 = {p["source"] for p in p2}
-        #             dests1 = {p["destination"] for p in p1}
-        #             dests2 = {p["destination"] for p in p2}
-        #             types1 = {p["type"] for p in p1}
-        #             types2 = {p["type"] for p in p2}
-        #             if srcs1 == srcs2 and dests1 == dests2 and types1 == types2:
-        #                 # انتقال پالت بالایی (لایه بزرگ‌تر) با جابجایی مختصات
-        #                 top1 = p1[-1]
-        #                 top2 = p2[-1]
-        #                 tmp_x, tmp_y = top1["x_val"], top1["y_val"]
-        #                 top1["x_val"], top1["y_val"] = top2["x_val"], top2["y_val"]  # روش swap با متغیر موقت&#8203;:contentReference[oaicite:5]{index=5}
-        #                 top2["x_val"], top2["y_val"] = tmp_x, tmp_y
-
-        #     # ب) گروه‌بندی پالت‌های با یک ویژگی مشترک (مبدا یا مقصد)
-        #     # (مثال: مبدا یکسان ولی مقصد متفاوت)
-        #     for coord, pals in list(stacks.items()):
-        #         # یافتن تمام جفت‌های ممکن در ستون
-        #         for a, b in combinations(pals, 2):
-        #             if a["type"] == b["type"] and (a["source"] == b["source"] or a["destination"] == b["destination"]):
-        #                 # جابه‌جایی لایه‌های دو پالت
-        #                 lvl_a = 1 if a in data[1] else 2
-        #                 lvl_b = 1 if b in data[1] else 2
-        #                 data[lvl_a].remove(a)
-        #                 data[lvl_b].remove(b)
-        #                 data[lvl_a].append(b)  # append و remove برای انتقال بین لایه‌ها&#8203;:contentReference[oaicite:6]{index=6}
-        #                 data[lvl_b].append(a)
-
-        #     # ج) مرتب‌سازی پایانی ستون‌های با مبداهای متفاوت بر اساس trip_order
-        #     for coord, pals in stacks.items():
-        #         if len(pals) == 2:
-        #             # شناسایی bottom و top
-        #             bottom = next(p for p in pals if p in data[1])
-        #             top    = next(p for p in pals if p in data[2])
-        #             # اگر ترتیب اشتباه است، جابجا شوند
-        #             if trip_order.index(top["source"]) < trip_order.index(bottom["source"]):  # استفاده از index برای رتبه‌بندی&#8203;:contentReference[oaicite:7]{index=7}
-        #                 data[1].remove(bottom)
-        #                 data[2].remove(top)
-        #                 data[1].append(top)
-        #                 data[2].append(bottom)
-
         # در نهایت
         return solution
         
     elif status == cp_model.INFEASIBLE:
         print("No solution found.")
+        sys.exit()
     else:
-        print("Unknown solve.")
+        print("Unknown solve Or no feasible solutions have been found during the timelimit.")
+        sys.exit()
+
 
 def plot_solution_3d(bins, solution):
     colors = ["blue", "red", "green", "purple", "orange", "gold", "brown", "cyan", "olive", "teal", "darkkhaki", "springgreen", "navy", "pink"]
@@ -642,6 +656,14 @@ def plot_solution_3d_plotly(bins, solution):
         new_color = random.choice(list(mcolors.CSS4_COLORS.keys()))
         if new_color not in colors:
             colors.append(new_color)
+    # Delete all files in the "Plot" folder
+    plot_folder = "Plot"
+    files = glob.glob(f"{plot_folder}/*")
+    for file in files:
+        try:
+            os.remove(file)
+        except Exception as e:
+            print(f"Error deleting file {file}: {e}")
 
     for bin_uuid, data in solution.items():
         if not data or "trip_info" not in data:
@@ -704,9 +726,8 @@ def plot_solution_3d_plotly(bins, solution):
             ),
             margin=dict(l=0, r=0, b=0, t=40)
         )
-
+        fig.write_html(f"Plot/plotly_figure_bin_{bin_uuid}.html")
         fig.show()
-        fig.write_html("plotly_figure.html")
 
 if __name__ == "__main__":
     startTotal = datetime.now()

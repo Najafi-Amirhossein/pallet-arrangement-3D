@@ -499,7 +499,12 @@ def bin_packing_3D(boxes, bins, location):
                     trip_cost = cost["cost"]
                     trip_combo = combo
                     trip_info = cost
-
+            
+            # Convert trip_info["Trip"] to desired format
+            trip_info["Trip"] = [
+                {"type": "source" if uuid in All_sources else "destination", "uuid": uuid}
+                for uuid in trip_info["Trip"]
+            ]
             if flag == True:
                 print(f"Bin {j}: {trip_combo} => Cost: {trip_info['cost']}")
                 print("Trip:", trip_info["Trip"])
@@ -737,7 +742,7 @@ if __name__ == "__main__":
     solution= bin_packing_3D(boxes, bins, location)
     # plot_solution_3d(bins, solution)
     plot_solution_3d_plotly(bins, solution)
-    with open("resul.json", "w") as f:
+    with open("result.json", "w") as f:
         json.dump(solution, f, indent=4)
 
     print(F"Total Run Time= {datetime.now()-startTotal}")

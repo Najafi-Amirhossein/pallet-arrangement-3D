@@ -2,60 +2,23 @@
     "V1": {
         "1": [
             {
+                "pallet_id": "P1",
                 "x_val": 2,
-                "y_val": 2,
+                "y_val": 7,
                 "length": 5,
                 "width": 2,
-                "height": 3,
+                "height": 2,
                 "weight": 10,
                 "count": 1,
-                "type": "FP5",
+                "type": "GP5",
                 "source": "S1",
                 "destination": "D1",
                 "rotated": true
             },
             {
+                "pallet_id": "P2",
                 "x_val": 2,
-                "y_val": 0,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": true
-            },
-            {
-                "x_val": 2,
-                "y_val": 6,
-                "length": 5,
-                "width": 2,
-                "height": 3,
-                "weight": 10,
-                "count": 1,
-                "type": "FP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": true
-            },
-            {
-                "x_val": 2,
-                "y_val": 4,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": true
-            },
-            {
-                "x_val": 0,
-                "y_val": 0,
+                "y_val": 1,
                 "length": 2,
                 "width": 5,
                 "height": 2,
@@ -65,38 +28,13 @@
                 "source": "S1",
                 "destination": "D1",
                 "rotated": false
-            },
-            {
-                "x_val": 0,
-                "y_val": 5,
-                "length": 2,
-                "width": 5,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": false
-            },
-            {
-                "x_val": 2,
-                "y_val": 8,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": true
             }
         ],
         "2": [
             {
-                "x_val": 0,
-                "y_val": 5,
+                "pallet_id": "P3",
+                "x_val": 2,
+                "y_val": 1,
                 "length": 2,
                 "width": 5,
                 "height": 2,
@@ -106,183 +44,22 @@
                 "source": "S1",
                 "destination": "D1",
                 "rotated": false
-            },
-            {
-                "x_val": 2,
-                "y_val": 0,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            },
-            {
-                "x_val": 0,
-                "y_val": 0,
-                "length": 2,
-                "width": 5,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": false
-            },
-            {
-                "x_val": 2,
-                "y_val": 4,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": true
-            },
-            {
-                "x_val": 2,
-                "y_val": 8,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
             }
         ],
         "trip_info": [
-            "S1",
-            "S2",
-            "D2",
-            "D1"
+            {
+                "type": "source",
+                "uuid": "S1"
+            },
+            {
+                "type": "destination",
+                "uuid": "D1"
+            }
         ],
         "duration": 10
     },
     "V2": {
-        "1": [
-            {
-                "x_val": 0,
-                "y_val": 1,
-                "length": 2,
-                "width": 5,
-                "height": 3,
-                "weight": 10,
-                "count": 1,
-                "type": "FP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": false
-            },
-            {
-                "x_val": 0,
-                "y_val": 8,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            },
-            {
-                "x_val": 5,
-                "y_val": 4,
-                "length": 2,
-                "width": 5,
-                "height": 3,
-                "weight": 10,
-                "count": 1,
-                "type": "FP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": false
-            },
-            {
-                "x_val": 2,
-                "y_val": 2,
-                "length": 5,
-                "width": 2,
-                "height": 3,
-                "weight": 10,
-                "count": 1,
-                "type": "FP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            },
-            {
-                "x_val": 0,
-                "y_val": 6,
-                "length": 5,
-                "width": 2,
-                "height": 3,
-                "weight": 10,
-                "count": 1,
-                "type": "FP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            },
-            {
-                "x_val": 2,
-                "y_val": 0,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S2",
-                "destination": "D2",
-                "rotated": true
-            }
-        ],
-        "2": [
-            {
-                "x_val": 2,
-                "y_val": 0,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            },
-            {
-                "x_val": 0,
-                "y_val": 8,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            }
-        ],
-        "trip_info": [
-            "S1",
-            "S2",
-            "D2",
-            "D1"
-        ],
-        "duration": 10
+        "1": [],
+        "2": []
     }
 }

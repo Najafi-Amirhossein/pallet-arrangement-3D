@@ -120,6 +120,7 @@ def bin_packing_3D(boxes, bins, location):
     rectangles = []
     for i in boxes:
         rectangles.append({
+            "pallet_id": i["uuid"],
             "source": i["source"],
             "length": i["length"],
             "width": i["width"],
@@ -501,11 +502,11 @@ def bin_packing_3D(boxes, bins, location):
                     trip_info = cost
             
             # Convert trip_info["Trip"] to desired format
-            trip_info["Trip"] = [
+            if flag == True:
+                trip_info["Trip"] = [
                 {"type": "source" if uuid in All_sources else "destination", "uuid": uuid}
                 for uuid in trip_info["Trip"]
-            ]
-            if flag == True:
+                ]
                 print(f"Bin {j}: {trip_combo} => Cost: {trip_info['cost']}")
                 print("Trip:", trip_info["Trip"])
                 print("Duration:", trip_info["duration"])
@@ -531,6 +532,7 @@ def bin_packing_3D(boxes, bins, location):
                         eff_l = rec["width"] if rotated_flag else rec["length"]
                         eff_w = rec["length"] if rotated_flag else rec["width"]
                         solution[bin_uuid][l].append({
+                            "pallet_id":rec["pallet_id"],
                             "x_val": x_val,
                             "y_val": y_val,
                             "length": eff_l,

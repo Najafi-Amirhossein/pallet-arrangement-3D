@@ -490,7 +490,6 @@ def bin_packing_3D(boxes, bins, location):
         print("Solution found.")
         solution = {j["uuid"]: {l: [] for l in range(1, max_levels + 1)} for j in bins}  # ساختار مشابه مثال‌های OR-Tools&#8203;:contentReference[oaicite:1]{index=1}
 
-        # ۱) استخراج پالت‌ها و ذخیره trip_info و duration
         for j, bin_a in enumerate(bins):
             trip_cost = 0
             flag = False
@@ -503,12 +502,12 @@ def bin_packing_3D(boxes, bins, location):
             
             # Convert trip_info["Trip"] to desired format
             if flag == True:
-                trip_info["Trip"] = [
+                trip_info["Trip_modified"] = [
                 {"type": "source" if uuid in All_sources else "destination", "uuid": uuid}
                 for uuid in trip_info["Trip"]
                 ]
                 print(f"Bin {j}: {trip_combo} => Cost: {trip_info['cost']}")
-                print("Trip:", trip_info["Trip"])
+                print("Trip:", trip_info["Trip_modified"])
                 print("Duration:", trip_info["duration"])
                 print("Imbalance:", solver.Value(imbalance[j]))
                 print(f"Bin {j}: diff X = {solver.Value(center_diff_x[j])}, "
@@ -519,7 +518,7 @@ def bin_packing_3D(boxes, bins, location):
             bin_uuid = bin_a["uuid"]
             if flag:
                 # ذخیره اطلاعات مسیر ماشین
-                solution[bin_uuid]["trip_info"] = trip_info["Trip"]      # مسیر به‌صورت لیست منبع‌ها&#8203;:contentReference[oaicite:2]{index=2}
+                solution[bin_uuid]["trip_info"] = trip_info["Trip_modified"]      # مسیر به‌صورت لیست منبع‌ها&#8203;:contentReference[oaicite:2]{index=2}
                 solution[bin_uuid]["duration"] = trip_info["duration"]   # مدت‌زمان کل سفر
 
             # اضافه کردن پالت‌های لایه‌های 1…max_levels
@@ -557,7 +556,6 @@ def bin_packing_3D(boxes, bins, location):
     else:
         print("Unknown solve Or no feasible solutions have been found during the timelimit.")
         sys.exit()
-
 
 def plot_solution_3d(bins, solution, boxes):
     colors = ["blue", "red", "green", "purple", "orange", "gold", "brown", "cyan", "olive", "teal", "darkkhaki", "springgreen", "navy", "pink"]
@@ -736,6 +734,48 @@ def plot_solution_3d_plotly(bins, solution, boxes):
         fig.write_html(f"Plot/plotly_figure_bin_{bin_uuid}.html")
         fig.show()
 
+def storing_result(solution):
+    # ذخیره solution به صورت جیسون
+    with open("result.json", "w", encoding="utf-8") as f:
+        json.dump(solution, f, indent=4, ensure_ascii=False)
+    
+    with open("result.json", "r", encoding="utf-8") as f:
+        data = json.load(f)
+        
+    rows = []
+    for machine_code, machine_data in data.items():
+        trip_info = machine_data.get("trip_info", [])
+        source_order = {item["uuid"]: idx+1 for idx, item in enumerate(trip_info) if item["type"] == "source"}
+        dest_order = {item["uuid"]: idx+1 for idx, item in enumerate(trip_info) if item["type"] == "destination"}
+
+        pallets = []
+        for key, value in machine_data.items():
+            if key.isdigit():
+                pallets.extend(value)
+
+        group = {}
+        for pallet in pallets:
+            src = pallet.get("source", "")
+            dst = pallet.get("destination", "")
+            if (src, dst) not in group:
+                group[(src, dst)] = []
+            group[(src, dst)].append(pallet.get("pallet_id", ""))
+
+        # ساخت ردیف‌های اکسل
+        for (src, dst), pallet_ids in group.items():
+            rows.append({
+                "کد ماشین": machine_code,
+                "کد مبدا": src,
+                "کد مقصد": dst,
+                "لیست کد پالت‌ها": ", ".join(pallet_ids),
+                "ترتیب بازدید مبدا": source_order.get(src, ""),
+                "ترتیب بازدید مقصد": dest_order.get(dst, "")
+            })
+
+    df = pd.DataFrame(rows)
+    df = df.sort_values(['کد ماشین', 'ترتیب بازدید مبدا', 'ترتیب بازدید مقصد'])
+    df.to_excel('result.xlsx', index=False)
+    
 # --- GUI code ---
 class BinPackingApp:
     def __init__(self, master):
@@ -820,7 +860,6 @@ class BinPackingApp:
             return pd.read_csv(path)
         else:
             raise ValueError("Unsupported file type: " + ext)
-
     def run_optimization(self):
         try:
             self.status.config(text="Reading data...")
@@ -857,8 +896,8 @@ class BinPackingApp:
             self.status.config(text="Plotting and saving results...")
             self.master.update()
             plot_solution_3d_plotly(bins, solution, boxes)
-            with open("result.json", "w") as f:
-                json.dump(solution, f, indent=4)
+            storing_result(solution)
+
             self.progress["value"] = 100
             self.status.config(text="Done! Results saved and plotted.")
             messagebox.showinfo("Success", "Optimization complete!\nResults saved to result.json and plots shown.")

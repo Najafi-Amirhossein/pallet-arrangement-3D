@@ -114,6 +114,48 @@ def get_location_combinations_cost(locations, All_sources, All_destinations):
 def euclidean_distance(loc1, loc2):
     return math.sqrt((loc1[0] - loc2[0]) ** 2 + (loc1[1] - loc2[1]) ** 2)
 
+def storing_result(solution):
+    # ذخیره solution به صورت جیسون
+    with open("result.json", "w", encoding="utf-8") as f:
+        json.dump(solution, f, indent=4, ensure_ascii=False)
+    
+    with open("result.json", "r", encoding="utf-8") as f:
+        data = json.load(f)
+        
+    rows = []
+    for machine_code, machine_data in data.items():
+        trip_info = machine_data.get("trip_info", [])
+        source_order = {item["uuid"]: idx+1 for idx, item in enumerate(trip_info) if item["type"] == "source"}
+        dest_order = {item["uuid"]: idx+1 for idx, item in enumerate(trip_info) if item["type"] == "destination"}
+
+        pallets = []
+        for key, value in machine_data.items():
+            if key.isdigit():
+                pallets.extend(value)
+
+        group = {}
+        for pallet in pallets:
+            src = pallet.get("source", "")
+            dst = pallet.get("destination", "")
+            if (src, dst) not in group:
+                group[(src, dst)] = []
+            group[(src, dst)].append(pallet.get("pallet_id", ""))
+
+        # ساخت ردیف‌های اکسل
+        for (src, dst), pallet_ids in group.items():
+            rows.append({
+                "کد ماشین": machine_code,
+                "کد مبدا": src,
+                "کد مقصد": dst,
+                "لیست کد پالت‌ها": ", ".join(pallet_ids),
+                "ترتیب بازدید مبدا": source_order.get(src, ""),
+                "ترتیب بازدید مقصد": dest_order.get(dst, "")
+            })
+
+    df = pd.DataFrame(rows)
+    df = df.sort_values(['کد ماشین', 'ترتیب بازدید مبدا', 'ترتیب بازدید مقصد'])
+    df.to_excel('result.xlsx', index=False)
+
 def bin_packing_3D(boxes, bins, location):
     model = cp_model.CpModel()
     
@@ -478,7 +520,7 @@ def bin_packing_3D(boxes, bins, location):
     solver.parameters.use_timetabling_in_no_overlap_2d = True
     solver.parameters.use_timetabling_in_no_overlap_2d = True
     # solver.parameters.num_workers = 4 # use 8 cores
-    solver.parameters.max_time_in_seconds = 180 # 60s time limit
+    solver.parameters.max_time_in_seconds = 30 # 60s time limit
     target_objective_value = 2
     callback = ObjectiveValueCallback(target_objective_value)
 
@@ -490,7 +532,6 @@ def bin_packing_3D(boxes, bins, location):
         print("Solution found.")
         solution = {j["uuid"]: {l: [] for l in range(1, max_levels + 1)} for j in bins}  # ساختار مشابه مثال‌های OR-Tools&#8203;:contentReference[oaicite:1]{index=1}
 
-        # ۱) استخراج پالت‌ها و ذخیره trip_info و duration
         for j, bin_a in enumerate(bins):
             trip_cost = 0
             flag = False
@@ -503,12 +544,12 @@ def bin_packing_3D(boxes, bins, location):
             
             # Convert trip_info["Trip"] to desired format
             if flag == True:
-                trip_info["Trip"] = [
+                trip_info["Trip_modified"] = [
                 {"type": "source" if uuid in All_sources else "destination", "uuid": uuid}
                 for uuid in trip_info["Trip"]
                 ]
                 print(f"Bin {j}: {trip_combo} => Cost: {trip_info['cost']}")
-                print("Trip:", trip_info["Trip"])
+                print("Trip:", trip_info["Trip_modified"])
                 print("Duration:", trip_info["duration"])
                 print("Imbalance:", solver.Value(imbalance[j]))
                 print(f"Bin {j}: diff X = {solver.Value(center_diff_x[j])}, "
@@ -519,7 +560,7 @@ def bin_packing_3D(boxes, bins, location):
             bin_uuid = bin_a["uuid"]
             if flag:
                 # ذخیره اطلاعات مسیر ماشین
-                solution[bin_uuid]["trip_info"] = trip_info["Trip"]      # مسیر به‌صورت لیست منبع‌ها&#8203;:contentReference[oaicite:2]{index=2}
+                solution[bin_uuid]["trip_info"] = trip_info["Trip_modified"]      # مسیر به‌صورت لیست منبع‌ها&#8203;:contentReference[oaicite:2]{index=2}
                 solution[bin_uuid]["duration"] = trip_info["duration"]   # مدت‌زمان کل سفر
 
             # اضافه کردن پالت‌های لایه‌های 1…max_levels
@@ -743,8 +784,8 @@ if __name__ == "__main__":
 
     solution= bin_packing_3D(boxes, bins, location)
     # plot_solution_3d(bins, solution)
+    storing_result(solution)
     plot_solution_3d_plotly(bins, solution)
-    with open("result.json", "w") as f:
-        json.dump(solution, f, indent=4)
+    
 
     print(F"Total Run Time= {datetime.now()-startTotal}")

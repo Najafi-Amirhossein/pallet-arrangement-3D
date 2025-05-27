@@ -2,22 +2,8 @@
     "V1": {
         "1": [
             {
-                "pallet_id": "P1",
-                "x_val": 2,
-                "y_val": 7,
-                "length": 5,
-                "width": 2,
-                "height": 2,
-                "weight": 10,
-                "count": 1,
-                "type": "GP5",
-                "source": "S1",
-                "destination": "D1",
-                "rotated": true
-            },
-            {
                 "pallet_id": "P2",
-                "x_val": 2,
+                "x_val": 5,
                 "y_val": 1,
                 "length": 2,
                 "width": 5,
@@ -28,12 +14,68 @@
                 "source": "S1",
                 "destination": "D1",
                 "rotated": false
+            },
+            {
+                "pallet_id": "P3",
+                "x_val": 0,
+                "y_val": 1,
+                "length": 2,
+                "width": 5,
+                "height": 2,
+                "weight": 10,
+                "count": 1,
+                "type": "GP5",
+                "source": "S1",
+                "destination": "D1",
+                "rotated": false
+            },
+            {
+                "pallet_id": "P4",
+                "x_val": 2,
+                "y_val": 6,
+                "length": 5,
+                "width": 2,
+                "height": 3,
+                "weight": 10,
+                "count": 1,
+                "type": "FP5",
+                "source": "S1",
+                "destination": "D1",
+                "rotated": true
+            },
+            {
+                "pallet_id": "P5",
+                "x_val": 0,
+                "y_val": 8,
+                "length": 5,
+                "width": 2,
+                "height": 3,
+                "weight": 10,
+                "count": 1,
+                "type": "FP5",
+                "source": "S1",
+                "destination": "D1",
+                "rotated": true
             }
         ],
         "2": [
             {
-                "pallet_id": "P3",
-                "x_val": 2,
+                "pallet_id": "P1",
+                "x_val": 0,
+                "y_val": 1,
+                "length": 2,
+                "width": 5,
+                "height": 2,
+                "weight": 10,
+                "count": 1,
+                "type": "GP5",
+                "source": "S1",
+                "destination": "D1",
+                "rotated": false
+            },
+            {
+                "pallet_id": "P6",
+                "x_val": 5,
                 "y_val": 1,
                 "length": 2,
                 "width": 5,
@@ -57,9 +99,5 @@
             }
         ],
         "duration": 10
-    },
-    "V2": {
-        "1": [],
-        "2": []
     }
 }

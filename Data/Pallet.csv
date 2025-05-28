@@ -1,21 +1,26 @@
 ﻿uuid,source,type,weight,X,Y,Z,destination
-P1,S1,GP5,10,2,5,2,D1
-P2,S1,GP5,10,2,5,2,D1
-P3,S1,GP5,10,2,5,2,D1
-P4,S1,FP5,10,2,5,3,D1
-P5,S1,FP5,10,2,5,3,D1
-P6,S1,GP5,10,2,5,2,D1
-P7,S2,GP5,10,2,5,2,D2
-P8,S2,GP5,10,2,5,2,D2
-P9,S2,GP5,10,2,5,2,D2
-P10,S2,FP5,10,2,5,3,D2
-P11,S2,FP5,10,2,5,3,D2
-P12,S2,GP5,10,2,5,2,D2
-P13,S1,GP5,10,2,5,2,D1
-P14,S1,GP5,10,2,5,2,D1
-P15,S1,GP5,10,2,5,2,D1
-P16,S1,FP5,10,2,5,3,D1
-P17,S1,FP5,10,2,5,3,D1
-P18,S1,GP5,10,2,5,2,D1
-P19,S2,GP5,10,2,5,2,D2
-P20,S2,GP5,10,2,5,2,D2
+Pallet 1,Source 1,FP5,10,2,3,3,Destination 1
+Pallet 2,Source 1,FP5,10,2,3,3,Destination 1
+Pallet 3,Source 1,FP5,10,2,3,3,Destination 1
+Pallet 4,Source 1,FP5,10,2,3,3,Destination 1
+Pallet 5,Source 1,FP5,10,2,3,3,Destination 1
+Pallet 6,Source 2,GP5,5,2,2,2,Destination 2
+Pallet 7,Source 2,GP5,5,2,2,2,Destination 2
+Pallet 8,Source 2,GP5,5,2,2,2,Destination 2
+Pallet 9,Source 2,GP5,5,2,2,2,Destination 2
+Pallet 10,Source 2,GP5,5,2,2,2,Destination 2
+Pallet 11,Source 1,FP5,10,2,3,3,Destination 2
+Pallet 12,Source 1,FP5,10,2,3,3,Destination 2
+Pallet 13,Source 1,GP5,5,2,2,2,Destination 2
+Pallet 14,Source 1,GP5,5,2,2,2,Destination 2
+Pallet 15,Source 1,GP5,5,2,2,2,Destination 2
+Pallet 16,Source 1,GP5,5,2,2,2,Destination 2
+Pallet 17,Source 1,GP5,5,2,2,2,Destination 2
+Pallet 18,Source 1,GP5,5,2,2,2,Destination 2
+Pallet 19,Source 2,FP5,10,2,3,3,Destination 1
+Pallet 20,Source 2,FP5,10,2,3,3,Destination 1
+Pallet 21,Source 2,GP5,5,2,2,2,Destination 1
+Pallet 22,Source 2,GP5,5,2,2,2,Destination 1
+Pallet 23,Source 2,GP5,5,2,2,2,Destination 1
+Pallet 24,Source 2,GP5,5,2,2,2,Destination 1
+Pallet 25,Source 2,GP5,5,2,2,2,Destination 1

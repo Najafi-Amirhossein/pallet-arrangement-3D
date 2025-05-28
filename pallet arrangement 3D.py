@@ -520,7 +520,7 @@ def bin_packing_3D(boxes, bins, location):
     solver.parameters.use_timetabling_in_no_overlap_2d = True
     solver.parameters.use_timetabling_in_no_overlap_2d = True
     # solver.parameters.num_workers = 4 # use 8 cores
-    solver.parameters.max_time_in_seconds = 30 # 60s time limit
+    solver.parameters.max_time_in_seconds = 120 # 60s time limit
     target_objective_value = 2
     callback = ObjectiveValueCallback(target_objective_value)
 

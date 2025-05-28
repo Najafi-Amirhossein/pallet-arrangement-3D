@@ -1,3 +1,6 @@
 ﻿uuid,type,X,Y,Z,weight_limit,cost
-V1,Treili,7,10,5,150,5
-V2,Treili,7,10,5,150,5
+Vehicle 1,Treili,4,12,5,150,5
+Vehicle 2,Treili,4,12,5,150,5
+Vehicle 3,Khavar,3,8,5,150,7
+Vehicle 4,Khavar,3,8,5,150,7
+Vehicle 5,Khavar,3,8,5,150,7
